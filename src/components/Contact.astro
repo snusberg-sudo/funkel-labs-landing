@@ -90,6 +90,7 @@ const spark = 'M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 
             )}
           </p>
         </div>
+        <button type="button" class="save-print" data-save-print hidden>{p.save}</button>
       </figure>
     </div>
 
@@ -111,12 +112,19 @@ const spark = 'M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 
 </section>
 
 <script>
+  import { savePoster } from '../scripts/poster-print';
+
   const form = document.querySelector<HTMLFormElement>('[data-contact]');
   const status = form?.querySelector<HTMLElement>('[data-status]');
   const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
   const idea = form?.querySelector<HTMLTextAreaElement>('[data-idea]');
   const nameInput = form?.querySelector<HTMLInputElement>('[data-name]');
   const poster = document.querySelector<HTMLElement>('[data-poster]');
+  const save = document.querySelector<HTMLButtonElement>('[data-save-print]');
+  let receipt: { idea: string; credit: string } | undefined;
+  save?.addEventListener('click', () => {
+    if (poster && receipt) savePoster(poster, receipt.idea, receipt.credit);
+  });
   const plates = poster?.querySelector<HTMLElement>('[data-plates]');
   const texts = poster ? [...poster.querySelectorAll<HTMLElement>('[data-plate-text]')] : [];
   const printedFor = poster?.querySelector<HTMLElement>('[data-printed-for]');
@@ -147,13 +155,20 @@ const spark = 'M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 
 
   const fallbackIdea = texts[0]?.dataset.text ?? '';
   const fallbackName = printedFor?.textContent ?? '';
-  const render = () => {
-    const value = idea?.value.trim() || fallbackIdea;
+  const setPrint = (value: string, name: string) => {
     const shown = value.length > 140 ? `${value.slice(0, 137).trimEnd()}…` : value;
     for (const el of texts) el.dataset.text = shown;
-    if (printedFor) printedFor.textContent = nameInput?.value.trim() || fallbackName;
+    if (printedFor) printedFor.textContent = name;
     fit();
   };
+
+  const render = () => setPrint(idea?.value.trim() || fallbackIdea, nameInput?.value.trim() || fallbackName);
+  form?.addEventListener('input', () => {
+    if (poster?.hasAttribute('data-torn')) {
+      poster.removeAttribute('data-torn');
+      render();
+    }
+  });
 
   if (poster && idea) {
     idea.addEventListener('input', () => {
@@ -263,20 +278,32 @@ const spark = 'M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 
 
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!button) return;
+    if (!button || button.disabled) return;
     button.disabled = true;
     print('sending');
+    const submitted = new FormData(form);
     try {
       const response = await fetch(form.action, {
         method: 'POST',
         headers: { Accept: 'application/json' },
-        body: new FormData(form),
+        body: submitted,
       });
       const result = (await response.json().catch(() => ({}))) as { success?: boolean };
       if (!response.ok || !result.success) throw new Error('Submission failed');
-      form.reset();
-      render();
       print('sent');
+      const value = String(submitted.get('message') ?? '').trim();
+      const name = String(submitted.get('name') ?? '').trim();
+      // Keep any edits made while delivery was pending.
+      const current = new FormData(form);
+      const unchanged = [...submitted].every(([key, entry]) => current.get(key) === entry);
+      if (unchanged) form.reset();
+      if (save && poster) {
+        setPrint(value, name);
+        receipt = { idea: value, credit: poster.querySelector('.credit')?.textContent?.trim() ?? name };
+        save.hidden = false;
+        if (unchanged) poster.setAttribute('data-torn', '');
+        else render();
+      }
     } catch {
       print('failed');
     } finally {
@@ -498,6 +525,38 @@ const spark = 'M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 
     grid-template-rows: auto minmax(0, 1fr) auto;
     isolation: isolate;
     overflow: hidden;
+  }
+
+  .save-print {
+    margin-top: 16px;
+    min-height: 44px;
+    color: var(--color-on-ink);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .poster[data-torn]::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 5px;
+    background: repeating-linear-gradient(90deg, var(--color-ink) 0 6px, transparent 6px 12px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .poster[data-torn]::after { animation: perforate 420ms linear both; }
+    .poster[data-torn] {
+      transform-origin: bottom left;
+      animation: tear-sheet 620ms 320ms var(--ease-out) both;
+    }
+    @keyframes perforate {
+      from { clip-path: inset(0 100% 0 0); }
+      to { clip-path: inset(0); }
+    }
+    @keyframes tear-sheet {
+      55% { transform: perspective(900px) rotateX(-5deg) rotate(1.8deg) translateY(8px); }
+      to { transform: rotate(0.8deg) translateY(4px); }
+    }
   }
 
   .poster-spark {

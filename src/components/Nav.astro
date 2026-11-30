@@ -28,6 +28,18 @@ const home = t.lang === 'ja' ? '/ja/' : '/';
   // How far a reader must scroll back up before the bar returns, so a stray nudge does not call it back.
   const reveal = 10;
   if (nav) {
+    const language = nav.querySelector<HTMLAnchorElement>('.lang')!;
+    const chapters = [...document.querySelectorAll<HTMLElement>('main > section[id], footer[id]')];
+    const updateLanguageLink = () => {
+      const readingLine = window.innerHeight / 3;
+      const current = chapters.findLast((chapter) => chapter.getBoundingClientRect().top <= readingLine);
+      language.hash = current?.id ?? '';
+    };
+    // Resolve the chapter at interaction time, including keyboard and new-tab navigation.
+    for (const event of ['focus', 'pointerenter', 'pointerdown', 'contextmenu', 'click']) {
+      language.addEventListener(event, updateLanguageLink);
+    }
+
     let last = window.scrollY;
     let turn = last; // where the current run up began
     let queued = false;
@@ -84,7 +96,7 @@ const home = t.lang === 'ja' ? '/ja/' : '/';
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    min-height: 72px;
+    min-height: var(--nav-height);
   }
 
   .home {
@@ -115,10 +127,6 @@ const home = t.lang === 'ja' ? '/ja/' : '/';
   }
 
   @media (max-width: 480px) {
-    .nav-row {
-      min-height: 60px;
-    }
-
     .actions {
       gap: 14px;
     }

@@ -1,0 +1,87 @@
+---
+interface Props {
+  labels: { reveal: string; reset: string };
+}
+const { labels } = Astro.props;
+---
+
+<details class="flashcard">
+  <summary>
+    <span class="word" lang="ja">会う</span>
+    <span class="action reveal">{labels.reveal}</span>
+    <span class="action reset">{labels.reset}</span>
+  </summary>
+  <div class="answer">
+    <span lang="ja">あう</span>
+    <span class="meaning" lang="en">to meet</span>
+  </div>
+</details>
+
+<style>
+  /* Cover the printed card at the centre of the original product shot. */
+  .flashcard {
+    position: absolute;
+    left: 51.4%;
+    top: 46.8%;
+    transform: translate(-50%, -50%);
+    width: max(25cqw, 38cqh, 118px);
+    height: min(92cqh, max(50cqh, 31cqw, 146px));
+    background: var(--color-paper);
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-sheet);
+    color: var(--color-ink);
+    text-align: center;
+    font-family: var(--font-display);
+  }
+
+  summary {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    height: 100%;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline-offset: -4px; }
+
+  .word {
+    font-size: clamp(32px, 7cqw, 58px);
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .action {
+    border-top: 1px solid var(--color-ink);
+    background: var(--color-paper-2);
+    padding: 6px 4px;
+    font-size: var(--step-small);
+  }
+
+  .reset, [open] .reveal { display: none; }
+  [open] .reset { display: block; }
+  [open] .word { align-self: start; margin-top: 6%; font-size: clamp(22px, 4cqw, 32px); }
+
+  .answer {
+    position: absolute;
+    inset: 25% 0 23%;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    font-size: clamp(17px, 3.5cqw, 26px);
+    line-height: 1.35;
+    pointer-events: none;
+  }
+
+  .meaning {
+    padding-inline: 6px;
+    background: var(--color-pink);
+    color: var(--color-pink-ink);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [open] .meaning { animation: ink 160ms ease-out 100ms backwards; }
+    @keyframes ink { from { opacity: 0; } }
+  }
+</style>

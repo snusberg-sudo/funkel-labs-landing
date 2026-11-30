@@ -1,5 +1,6 @@
 ---
 import { Image } from 'astro:assets';
+import KotobaFlashcard from './KotobaFlashcard.astro';
 import type { Content } from '../i18n/content';
 import { picture } from '../scripts/pictures';
 
@@ -42,6 +43,7 @@ const tones = ['tone-stock', 'tone-pink', 'tone-blue'];
                 <span class="plate plate-pink" aria-hidden="true"><Image src={picture(app.image)} alt="" widths={[640, 960, 1440]} sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 760px" /></span>
                 <span class="plate plate-blue" aria-hidden="true"><Image src={picture(app.image)} alt="" widths={[640, 960, 1440]} sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 760px" /></span>
                 <Image class="full" src={picture(app.image)} alt={app.imageAlt} widths={[640, 960, 1440]} sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 760px" />
+                {app.flashcard && <KotobaFlashcard labels={app.flashcard} />}
               </Fragment>
             ) : (
               // An unprinted plate: the open slot for the visitor's app, or any app still without a screenshot.
@@ -334,6 +336,9 @@ const tones = ['tone-stock', 'tone-pink', 'tone-blue'];
   .shot {
     position: relative;
   }
+
+  .shot:has(:global(.flashcard)) { container-type: size; }
+  .card:global(.is-out) :global(.flashcard) { visibility: hidden; }
 
   .plate {
     display: none;

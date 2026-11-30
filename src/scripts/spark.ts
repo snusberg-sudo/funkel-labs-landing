@@ -15,16 +15,21 @@ export function mountSpark(host: HTMLElement): void {
   if (nav.deviceMemory !== undefined && nav.deviceMemory < 4) return;
   if (!supportsWebGL()) return;
 
+  host.classList.add('is-folding');
   const start = () => {
     import('./spark-scene')
       .then(({ createSparkScene }) => {
+        if (reduced.matches) {
+          host.classList.remove('is-folding');
+          return;
+        }
         const scene = createSparkScene(host);
         reduced.addEventListener('change', (event) => {
           if (event.matches) scene.dispose();
         });
       })
       .catch(() => {
-        // The static print is already showing; nothing else to do.
+        host.classList.remove('is-folding');
       });
   };
 

@@ -2,6 +2,7 @@ import {
   AddEquation,
   BufferGeometry,
   CustomBlending,
+  DoubleSide,
   Float32BufferAttribute,
   Group,
   LessEqualDepth,
@@ -46,7 +47,7 @@ const fragmentShader = /* glsl */ `
   }
 
   void main() {
-    vec3 n = normalize(vNormal);
+    vec3 n = normalize(gl_FrontFacing ? vNormal : -vNormal);
     vec3 light = normalize(vec3(-0.55, 0.75, 0.9));
     float diffuse = clamp(dot(n, light), 0.0, 1.0);
     float rim = 1.0 - clamp(dot(n, normalize(-vViewPos)), 0.0, 1.0);
@@ -73,43 +74,42 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/**
- * A four-pointed spark with depth: a pinched star outline in the picture plane,
- * raised to a ridge on both faces so every arm catches light on two facets.
- */
-function sparkGeometry(): BufferGeometry {
-  const arm = 1;
-  const valley = 0.2;
-  const depth = 0.32;
-  const outline: Vector3[] = [];
-  for (let i = 0; i < 8; i++) {
-    const angle = (i * Math.PI) / 4 + Math.PI / 2;
-    const r = i % 2 === 0 ? arm : valley;
-    outline.push(new Vector3(Math.cos(angle) * r, Math.sin(angle) * r, 0));
-  }
-  const positions: number[] = [];
-  const normals: number[] = [];
+const cameraDistance = 4.6;
 
-  for (const apex of [new Vector3(0, 0, depth), new Vector3(0, 0, -depth)]) {
-    for (let i = 0; i < outline.length; i++) {
-      const a = outline[i]!;
-      const b = outline[(i + 1) % outline.length]!;
-      const normal = new Vector3().subVectors(b, a).cross(new Vector3().subVectors(apex, a)).normalize();
-      const centroid = new Vector3().add(a).add(b).add(apex).divideScalar(3);
-      const flip = normal.dot(centroid) < 0;
-      const tri = flip ? [a, apex, b] : [a, b, apex];
-      if (flip) normal.negate();
-      for (const v of tri) {
-        positions.push(v.x, v.y, v.z);
-        normals.push(normal.x, normal.y, normal.z);
+/** The same sixteen paper facets form both the square and the finished star. */
+function foldedPaper() {
+  const geometry = new BufferGeometry();
+  const positions = new Float32BufferAttribute(new Float32Array(16 * 3 * 3), 3);
+  geometry.setAttribute('position', positions);
+
+  const fold = (progress: number) => {
+    let index = 0;
+    for (const x of [-1, 1]) {
+      for (const y of [-1, 1]) {
+        // Opposite corners tuck together; the other pair follows a beat later.
+        const t = Math.min(1, Math.max(0, (progress - (x === y ? 0 : 0.14)) / 0.86));
+        const turn = Math.PI * t;
+        const corner = 0.45 + 0.39 * Math.cos(turn);
+        const cornerZ = -0.55 * Math.sin(turn) - 0.12 * t;
+        const tip = 0.84 + 0.16 * progress;
+        const vertex = (a: number, b: number, z: number) => positions.setXYZ(index++, a * x, b * y, z);
+        // Two stationary creases frame the corner flap. Shared points keep the sheet continuous.
+        for (const horizontal of [true, false]) {
+          const point = () => vertex(horizontal ? tip : 0, horizontal ? 0 : tip, 0);
+          vertex(0, 0, 0.26 * progress);
+          point();
+          vertex(0.16, 0.16, 0);
+          vertex(0.16, 0.16, 0);
+          point();
+          vertex(corner, corner, cornerZ);
+        }
       }
     }
-  }
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
-  return geometry;
+    positions.needsUpdate = true;
+    geometry.computeVertexNormals();
+  };
+  fold(0);
+  return { geometry, fold };
 }
 
 /** Resolves a CSS colour token (oklch included) to sRGB components in 0..1. */
@@ -142,6 +142,7 @@ function plate(geometry: BufferGeometry, depthOnly: ShaderMaterial, ink: Vector3
       uCell: { value: cellCss },
       uMode: { value: mode },
     },
+    side: DoubleSide,
     blending: CustomBlending,
     blendEquation: AddEquation,
     blendSrc: ZeroFactor,
@@ -169,10 +170,10 @@ export function createSparkScene(host: HTMLElement) {
   host.appendChild(renderer.domElement);
 
   const camera = new PerspectiveCamera(30, 1, 0.1, 50);
-  camera.position.set(0, 0, 4.6);
+  camera.position.set(0, 0, cameraDistance);
 
-  const geometry = sparkGeometry();
-  const depthOnly = new ShaderMaterial({ vertexShader, fragmentShader: depthOnlyShader, colorWrite: false });
+  const { geometry, fold } = foldedPaper();
+  const depthOnly = new ShaderMaterial({ vertexShader, fragmentShader: depthOnlyShader, colorWrite: false, side: DoubleSide });
   const pink = plate(geometry, depthOnly, tokenColor('--color-pink', [0.94, 0.28, 0.6]), 15, 7, 0);
   const blue = plate(geometry, depthOnly, tokenColor('--color-ink', [0.17, 0.27, 0.63]), 75, 6, 1);
   const plates = [pink, blue] as const;
@@ -210,15 +211,17 @@ export function createSparkScene(host: HTMLElement) {
   };
   window.addEventListener('pointermove', onPointer, { passive: true });
 
-  // The hero's print run: as the sheet feeds into the drum, the plates register,
-  // the star squares up to the viewer and turns a quarter turn to land.
-  let feed = 0;
+  let feed = Number(host.dataset.fold) || 0;
+  fold(feed);
   const onPrintRun = (event: Event) => {
-    feed = Math.min(1, Math.max(0, (event as CustomEvent<number>).detail));
+    const next = (event as CustomEvent<number>).detail;
+    if (feed === next) return;
+    feed = next;
+    fold(feed);
   };
   host.addEventListener('printrun', onPrintRun);
 
-  const state = { register: 1, tiltX: 0, tiltY: 0, spin: 0 };
+  const state = { register: 1, tiltX: 0, tiltY: 0 };
   let last = 0;
   let shown = false;
 
@@ -241,12 +244,14 @@ export function createSparkScene(host: HTMLElement) {
     const tiltYTarget = pointer.active ? clampUnit(pointer.x) * 0.4 : 0;
     state.tiltX += (tiltXTarget - state.tiltX) * Math.min(1, dt * 3);
     state.tiltY += (tiltYTarget - state.tiltY) * Math.min(1, dt * 3);
-    // Sway rather than spin, so the star never turns edge-on to the viewer.
-    state.spin = Math.sin(t * 0.35) * 0.55 * (1 - feed);
-
+    // A small tilt makes the downward tuck visible while the points stay legible.
+    const reveal = Math.sin(feed * Math.PI);
     for (const p of plates) {
-      // The landing turn is in the picture plane: four points land on themselves.
-      p.group.rotation.set((0.28 + state.tiltX) * (1 - feed), state.spin + state.tiltY * (1 - feed), Math.sin(t * 0.2) * 0.12 * (1 - feed) + feed * (Math.PI / 2));
+      p.group.rotation.set(
+        reveal * 0.18 + state.tiltX * 0.15 * (1 - feed),
+        reveal * 0.28 + state.tiltY * 0.22 * (1 - feed),
+        reveal * -0.09,
+      );
     }
 
     // Misregistration in screen pixels, split between the two plates.
@@ -301,7 +306,7 @@ export function createSparkScene(host: HTMLElement) {
     host.removeEventListener('printrun', onPrintRun);
     document.removeEventListener('visibilitychange', onVisibility);
     renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
-    host.classList.remove('is-live');
+    host.classList.remove('is-live', 'is-folding');
     geometry.dispose();
     depthOnly.dispose();
     for (const p of plates) p.material.dispose();

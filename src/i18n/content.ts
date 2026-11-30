@@ -24,6 +24,7 @@ export interface App {
   /** Path under src/assets, e.g. /work/app-one.png. Empty prints a drawn stand-in plate. */
   image: string;
   imageAlt: string;
+  flashcard?: { reveal: string; reset: string };
   link?: { href: string; label: string };
 }
 
@@ -53,7 +54,7 @@ export interface Content {
   contact: {
     heading: string;
     lede: string;
-    poster: { example: string; examples: string[]; printedFor: string; you: string; by: string; caption: string };
+    poster: { example: string; examples: string[]; printedFor: string; you: string; by: string; caption: string; save: string };
     fields: { name: string; email: string; company: string; message: string; messageHint: string };
     submit: string;
     sending: string;
@@ -127,7 +128,8 @@ export const content: Record<Lang, Content> = {
       apps: [
         {
           name: 'KotobaGo', platform: '', body: 'A flashcard app for learning Japanese words.',
-          image: '/work/kotobago.png', imageAlt: 'A KotobaGo flashcard for 会う (あう), “to meet”, among word chips in Japanese, English and Burmese.',
+          flashcard: { reveal: 'Reveal answer', reset: 'Try again' },
+          image: '/work/kotobago.png', imageAlt: 'KotobaGo’s blue study screen with Japanese, English and Burmese word chips.',
         },
         {
           name: 'Husvera', platform: '', body: 'AI diagnosis for home repairs, with cost estimates and quotes from vetted contractors.',
@@ -183,6 +185,7 @@ export const content: Record<Lang, Content> = {
         printedFor: 'Printed for',
         you: 'you',
         by: 'by Funkel Labs',
+        save: 'Save your poster (PNG)',
         caption: 'Your idea, printed live in two inks.',
       },
       fields: {
@@ -275,7 +278,8 @@ export const content: Record<Lang, Content> = {
       apps: [
         {
           name: 'KotobaGo', platform: '', body: '日本語の単語を覚えるためのフラッシュカードアプリ。',
-          image: '/work/kotobago.png', imageAlt: '「会う（あう）・to meet」のKotobaGoのフラッシュカードと、日本語・英語・ビルマ語の単語チップ。',
+          flashcard: { reveal: '答えを見る', reset: 'もう一度' },
+          image: '/work/kotobago.png', imageAlt: 'KotobaGoの青い学習画面に並ぶ、日本語・英語・ビルマ語の単語チップ。',
         },
         {
           name: 'Husvera', platform: '', body: '住まいの不具合をAIで診断し、概算費用と信頼できる業者の見積もりを届けるサービス。',
@@ -328,6 +332,7 @@ export const content: Record<Lang, Content> = {
         printedFor: '',
         you: 'あなた',
         by: 'のために、Funkel Labsが刷りました',
+        save: 'ポスターを保存（PNG）',
         caption: 'あなたのアイデアを、二色でその場で印刷。',
       },
       fields: {

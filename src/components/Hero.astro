@@ -48,6 +48,7 @@ const lines = [t.hero.line1, t.hero.line2];
             <circle cx="3" cy="3" r="1.7" fill="var(--color-ink)"></circle>
           </pattern>
         </defs>
+        <rect class="paper-start" x="64" y="64" width="272" height="272" fill="url(#dots-pink)" />
         <g class="plate">
           <path d="M200 16C214 150 250 186 384 200C250 214 214 250 200 384C186 250 150 214 16 200C150 186 186 150 200 16Z" fill="var(--color-pink)" opacity="0.9"></path>
           <path d="M200 16C214 150 250 186 384 200L200 200Z M200 384C186 250 150 214 16 200L200 200Z" fill="url(#dots-pink)"></path>
@@ -83,7 +84,11 @@ const lines = [t.hero.line1, t.hero.line2];
         progress = travel > 0 ? Math.min(1, Math.max(0, (pin - rect.top) / travel)) : 0;
       }
       hero.style.setProperty('--progress', progress.toFixed(4));
-      host.dispatchEvent(new CustomEvent('printrun', { detail: progress }));
+      // On a phone the stage scrolls freely. Finish the fold while the sheet is still visible.
+      const fold = pinned.matches ? progress : Math.min(1, Math.max(0, window.scrollY / (host.offsetHeight * 0.38)));
+      host.style.setProperty('--fold', fold.toFixed(4));
+      host.dataset.fold = fold.toFixed(4);
+      host.dispatchEvent(new CustomEvent('printrun', { detail: fold }));
     };
     const queue = () => {
       if (!queued) {
@@ -210,6 +215,10 @@ const lines = [t.hero.line1, t.hero.line2];
     transition: opacity 600ms var(--ease-out);
   }
 
+  .paper-start,
+  .spark:global(.is-folding) .plate { display: none; }
+  .spark:global(.is-folding) .paper-start { display: block; }
+
   .plate {
     mix-blend-mode: multiply;
   }
@@ -301,6 +310,11 @@ const lines = [t.hero.line1, t.hero.line2];
     .spark {
       top: 3%;
       width: 46vw;
+    }
+
+    /* Hold the folding sheet below the sticky header until its last crease lands. */
+    .spark:global(.is-folding) {
+      transform: translateY(calc(38% * var(--fold, 0)));
     }
   }
 </style>
