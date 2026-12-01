@@ -136,6 +136,11 @@ export const content: Record<Lang, Content> = {
           image: '/work/husvera.png', imageAlt: 'A ceiling water stain beside a Husvera AI diagnosis card suggesting a leak from upstairs, with an estimated cost of ¥48,000–135,000.',
           link: { href: 'https://husvera.funkellabs.com', label: 'Visit Husvera' },
         },
+        {
+          name: 'FlexiStudio', platform: '', body: 'Slides, documents and social posts, designed together with your team in the browser.',
+          image: '/work/flexistudio.png', imageAlt: 'The FlexiStudio home page, where hand-drawn slides, documents and posts with googly eyes line up above the headline “Slides, documents and posts, designed with your team.”',
+          link: { href: 'https://flexistudio.funkellabs.com', label: 'Visit FlexiStudio' },
+        },
         // The open slot: an unprinted plate inviting the visitor's own app onto the press.
         {
           name: 'Your app', platform: '', body: 'The next one off the press could be yours.',
@@ -285,6 +290,11 @@ export const content: Record<Lang, Content> = {
           name: 'Husvera', platform: '', body: '住まいの不具合をAIで診断し、概算費用と信頼できる業者の見積もりを届けるサービス。',
           image: '/work/husvera.png', imageAlt: '天井のシミの写真と、上階からの漏水の可能性と概算費用¥48,000〜135,000を示すHusveraのAI診断カード。',
           link: { href: 'https://husvera.funkellabs.com', label: 'Husveraを見る' },
+        },
+        {
+          name: 'FlexiStudio', platform: '', body: 'スライド、資料、SNS投稿を、チームでいっしょにブラウザでデザインできるツール。',
+          image: '/work/flexistudio.png', imageAlt: 'FlexiStudioのトップページ。目のついた手描きのスライドや資料、投稿のイラストが、「Slides, documents and posts, designed with your team.」の見出しの上に並ぶ。',
+          link: { href: 'https://flexistudio.funkellabs.com', label: 'FlexiStudioを見る' },
         },
         {
           name: 'あなたの\u200Bアプリ', platform: '', body: '次に刷り上がるのは、あなたのアプリかもしれません。',
